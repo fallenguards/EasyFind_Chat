@@ -16,4 +16,7 @@ L["CHAT_REPORT_GONE_TT"]                 = "遊戲已不再保存這則訊息，
 L["CHAT_UNIGNORE"]                       = "取消忽略"
 L["CHAT_IGNORE_TT"]                      = "對你的所有角色生效。"
 L["CHAT_IGNORE_NONE"]                    = "沒有忽略任何人。"
+L["CHAT_RESET_WINDOWS"] = "重置聊天"
+L["CHAT_RESET_CONFIRM"] = "再次點擊以重置"
+L["CHAT_RESET_WINDOWS_TT"] = "將遊戲的聊天視窗恢復為預設設定：分頁、位置和頻道。"
 L["EXT_NEEDS_EASYFIND_FMT"]             = "需要 EasyFind %s 或更新版本：請更新 EasyFind。"

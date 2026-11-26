@@ -16,4 +16,7 @@ L["CHAT_REPORT_GONE_TT"]                 = "Il gioco non conserva più questo me
 L["CHAT_UNIGNORE"]                       = "Non ignorare più"
 L["CHAT_IGNORE_TT"]                      = "Su tutti i tuoi personaggi."
 L["CHAT_IGNORE_NONE"]                    = "Nessuno è ignorato."
+L["CHAT_RESET_WINDOWS"] = "Reimposta chat"
+L["CHAT_RESET_CONFIRM"] = "Clicca di nuovo per reimpostare"
+L["CHAT_RESET_WINDOWS_TT"] = "Riporta le finestre di chat del gioco ai valori predefiniti: schede, posizioni e canali."
 L["EXT_NEEDS_EASYFIND_FMT"]             = "Richiede EasyFind %s o successivo: aggiorna EasyFind."

@@ -16,4 +16,7 @@ L["CHAT_REPORT_GONE_TT"]                 = "게임이 이 메시지를 더 이�
 L["CHAT_UNIGNORE"]                       = "차단 해제"
 L["CHAT_IGNORE_TT"]                      = "모든 캐릭터에 적용됩니다."
 L["CHAT_IGNORE_NONE"]                    = "차단한 플레이어가 없습니다."
+L["CHAT_RESET_WINDOWS"] = "대화창 초기화"
+L["CHAT_RESET_CONFIRM"] = "초기화하려면 다시 클릭"
+L["CHAT_RESET_WINDOWS_TT"] = "게임의 대화창을 기본값으로 되돌립니다: 탭, 위치, 채널."
 L["EXT_NEEDS_EASYFIND_FMT"]             = "EasyFind %s 이상이 필요합니다: EasyFind를 업데이트하세요."

@@ -9952,6 +9952,54 @@ function UI:ShowChatIgnoreList(anchor)
     })
 end
 
+-- Reset chat: the game's chat windows back to the game's defaults. The
+-- game's own Chat Defaults button does it, clicked through a secure pad:
+-- its reset called from here would run as ours and taint chat. Two
+-- clicks, the second on the pad laid over the button for a few seconds.
+UI._chatReset = { seconds = 4, token = 0 }
+function UI:DisarmChatReset()
+    local r = UI._chatReset
+    r.token = r.token + 1
+    if r.button then r.button._label:SetText(ns.L["CHAT_RESET_WINDOWS"]) end
+    if r.pad and not InCombatLockdown() then r.pad:Hide() end
+end
+
+function UI:ArmChatReset(button)
+    if InCombatLockdown() then return end
+    local r = UI._chatReset
+    if not r.pad then
+        r.pad = CreateFrame("Button", "EasyFindChatResetPad", UIParent, "SecureActionButtonTemplate")
+        r.pad:Hide()
+        r.pad:SetFrameStrata("TOOLTIP")
+        r.pad:RegisterForClicks("AnyUp", "AnyDown")
+        Utils.SafeCallMethod(r.pad, "SetAttribute", "type", "click")
+        Utils.SafeCallMethod(r.pad, "SetAttribute", "clickbutton", _G["ChatConfigFrameDefaultButton"])
+        -- On the release: by then the click has run on either setting of cast on key down.
+        r.pad:SetScript("PostClick", function(_, _, down)
+            if down then return end
+            UI:DisarmChatReset()
+            -- The takeover keeps the game's chat hidden; the reset showed it again.
+            if EasyFind.db and EasyFind.db.chatFramesHidden and EasyFind.RestoreChatFramesHidden then
+                Utils.SafeAfter(0, function() EasyFind:RestoreChatFramesHidden() end)
+            end
+        end)
+    end
+    r.button = button
+    local left, bottom, width, height = button:GetRect()
+    if not left then return end
+    local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    r.pad:ClearAllPoints()
+    r.pad:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * scale, bottom * scale)
+    r.pad:SetSize(width * scale, height * scale)
+    r.pad:Show()
+    button._label:SetText(ns.L["CHAT_RESET_CONFIRM"])
+    r.token = r.token + 1
+    local token = r.token
+    Utils.SafeAfter(r.seconds, function()
+        if token == r.token then UI:DisarmChatReset() end
+    end)
+end
+
 -- The page: the switches in two columns, the choices full-width below.
 local function BuildChatSettingsPage(page, kit)
     local hint = kit.Title(page, ns.L["APP_CHAT"] or "Chat",
@@ -10029,10 +10077,19 @@ local function BuildChatSettingsPage(page, kit)
         box:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -4)
         last = box
     end
-    if not (chatNS.Ignore and kit.Button) then return end
-    local ignoreList = kit.Button(page, _G["IGNORE_LIST"] or "Ignore List", kit.BUTTON_WIDTH)
-    ignoreList:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -10)
-    ignoreList:SetScript("OnClick", function(self) UI:ShowChatIgnoreList(self) end)
+    if not kit.Button then return end
+    if chatNS.Ignore then
+        local ignoreList = kit.Button(page, _G["IGNORE_LIST"] or "Ignore List", kit.BUTTON_WIDTH)
+        ignoreList:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -10)
+        ignoreList:SetScript("OnClick", function(self) UI:ShowChatIgnoreList(self) end)
+        last = ignoreList
+    end
+    if not _G["ChatConfigFrameDefaultButton"] then return end
+    local reset = kit.Button(page, ns.L["CHAT_RESET_WINDOWS"], kit.BUTTON_WIDTH)
+    reset:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -10)
+    reset:SetScript("OnClick", function(self) UI:ArmChatReset(self) end)
+    reset:HookScript("OnEnter", function(self) ns.ShowHintTooltip(self, "ANCHOR_TOP", nil, ns.L["CHAT_RESET_WINDOWS_TT"]) end)
+    reset:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 EasyFind.API.RegisterExtension({ id = "chat", settings = BuildChatSettingsPage, settingsRows = ChatSettingsRows,

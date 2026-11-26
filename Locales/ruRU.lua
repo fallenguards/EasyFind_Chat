@@ -16,4 +16,7 @@ L["CHAT_REPORT_GONE_TT"]                 = "Игра больше не хран�
 L["CHAT_UNIGNORE"]                       = "Не игнорировать"
 L["CHAT_IGNORE_TT"]                      = "На всех ваших персонажах."
 L["CHAT_IGNORE_NONE"]                    = "Никто не игнорируется."
+L["CHAT_RESET_WINDOWS"] = "Сбросить чат"
+L["CHAT_RESET_CONFIRM"] = "Нажмите ещё раз для сброса"
+L["CHAT_RESET_WINDOWS_TT"] = "Возвращает окна чата игры к настройкам по умолчанию: вкладки, расположение и каналы."
 L["EXT_NEEDS_EASYFIND_FMT"]             = "Нужен EasyFind %s или новее: обновите EasyFind."

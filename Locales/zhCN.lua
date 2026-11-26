@@ -16,4 +16,7 @@ L["CHAT_REPORT_GONE_TT"]                 = "游戏已不再保存这条消息，
 L["CHAT_UNIGNORE"]                       = "取消屏蔽"
 L["CHAT_IGNORE_TT"]                      = "对你的所有角色生效。"
 L["CHAT_IGNORE_NONE"]                    = "没有屏蔽任何人。"
+L["CHAT_RESET_WINDOWS"] = "重置聊天"
+L["CHAT_RESET_CONFIRM"] = "再次点击以重置"
+L["CHAT_RESET_WINDOWS_TT"] = "将游戏的聊天窗口恢复为默认设置：标签页、位置和频道。"
 L["EXT_NEEDS_EASYFIND_FMT"]             = "需要 EasyFind %s 或更高版本：请更新 EasyFind。"
