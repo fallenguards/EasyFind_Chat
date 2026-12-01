@@ -10000,96 +10000,120 @@ function UI:ArmChatReset(button)
     end)
 end
 
--- The page: the switches in two columns, the choices full-width below.
+-- The page's sections: a heading, then its rows by name. In a section the
+-- dropdowns and number rows come before the switches (2026-11-30: "why are
+-- they not like all dropdowns by each other and radios by each other").
+chatNS.SETTINGS_SECTIONS = {
+    { "CHAT_SEC_GAME", "Use as the game's chat", "Keep the game's channels", "Mute Say, Yell, channels",
+      "Mute group and guild chat" },
+    { "CHAT_SEC_WINDOW", "Chat style", "Window border", "Conversation in the title bar", "Clock in the title bar",
+      "Close chat with Esc", "Hide button while open", "Unread count on button" },
+    { "CHAT_SEC_LIST", "Show the All chat", "Show the Combat Log entry", "Drafts in the chat list",
+      "Random icons for chats", "Class icons for players" },
+    { "CHAT_SEC_MESSAGES", "Font", "Text size (%)", "Header text size (%)", "Message times", "Message sound",
+      "Name and type on one line", "Names before their words", "Color names by class", "Highlight my name",
+      "Avatars beside messages", "Away and failed whispers", "Pinned messages", "New messages divider",
+      "Jump to newest button", "Web links" },
+    { "CHAT_SEC_KEEP", "Keep messages for", "Messages per conversation" },
+}
+
+-- The page: each section's dropdowns full-width, its switches in two
+-- columns under them (one where the kit has no row width yet), then what
+-- EasyFind's search finds of it, then its buttons.
 local function BuildChatSettingsPage(page, kit)
-    local hint = kit.Title(page, ns.L["APP_CHAT"] or "Chat",
-        "Whispers, Say, Party, Raid, Guild and the rest keep a conversation each.")
+    local anchor, first = kit.Title(page, ns.L["APP_CHAT"] or "Chat",
+        "Whispers, Say, Party, Raid, Guild and the rest keep a conversation each."), true
     local row = {}
     for _, r in ipairs(ChatSettingsRows()) do row[r.name] = r.control end
-    local function Choice(name)
-        local c = row[name]
-        return kit.Choice(page, name, c.choices, c.get, c.set, c.tooltip, c.default)
-    end
-    -- The switches in two columns across the page (one where the kit has
-    -- no row width yet), the choices full-width under the left column.
     local width = page:GetParent() and page:GetParent():GetWidth() or 0
     if width < 1 then width = kit.ROW_WIDTH end
     local colW = (EasyFind.API.MINOR or 0) >= 3 and math.floor((width - 16) / 2) or nil
-    local names = { "Use as the game's chat", "Keep the game's channels", "Show the All chat",
-        "Show the Combat Log entry", "Color names by class", "Mute Say, Yell, channels", "Close chat with Esc",
-        "Hide button while open", "Unread count on button", "Name and type on one line", "Clock in the title bar",
-        "Names before their words", "Away and failed whispers", "Highlight my name", "Drafts in the chat list",
-        "Pinned messages", "Avatars beside messages", "Class icons for players", "Random icons for chats",
-        "New messages divider", "Jump to newest button", "Web links" }
-    local boxes, leftLast = {}, nil
-    for i, name in ipairs(names) do
-        local c = row[name]
-        local box = kit.Checkbox(page, name, c.get, c.set, c.tooltip, colW)
-        if i == 1 then
-            box:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
-        elseif colW and i % 2 == 0 then
-            box:SetPoint("TOPLEFT", boxes[i - 1], "TOPLEFT", colW + 8, 0)
-        else
-            box:SetPoint("TOPLEFT", colW and boxes[i - 2] or boxes[i - 1], "BOTTOMLEFT", 0, 0)
-        end
-        boxes[i] = box
-        if not colW or i % 2 == 1 then leftLast = box end
+    local function Put(control, gap)
+        control:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", first and -8 or 0, gap or -4)
+        anchor, first = control, false
+        return control
     end
-    local takeover = boxes[1]
-    local times = Choice("Message times")
-    local inTitle = Choice("Conversation in the title bar")
-    inTitle:SetPoint("TOPLEFT", leftLast, "BOTTOMLEFT", -8, -8)
-    local style = Choice("Chat style")
-    style:SetPoint("TOPLEFT", inTitle, "BOTTOMLEFT", 0, -4)
+    local function Section(title)
+        local head = kit.Section and kit.Section(page, title)
+        if not head then
+            head = CreateFrame("Frame", nil, page)
+            head:SetSize(kit.ROW_WIDTH, 22)
+            local text = head:CreateFontString(nil, "OVERLAY", kit.Font("GameFontNormal"))
+            text:SetPoint("BOTTOMLEFT", head, "BOTTOMLEFT", 8, 4)
+            text:SetText(title)
+        end
+        Put(head, first and -4 or -10)
+    end
+    local made = {}
+    -- A section's switches, two to a line where the page has columns.
+    local function Switches(list)
+        local k, left = 0, nil
+        for _, item in ipairs(list) do
+            k = k + 1
+            local box = kit.Checkbox(page, item.label, item.get, item.set, item.tooltip, colW)
+            if colW and k % 2 == 0 then
+                box:SetPoint("TOPLEFT", left, "TOPLEFT", colW + 8, 0)
+            else
+                Put(box, k == 1 and -4 or 0)
+                left = box
+            end
+            made[item.label] = box
+        end
+    end
+    for _, section in ipairs(chatNS.SETTINGS_SECTIONS) do
+        local present = {}
+        for i = 2, #section do
+            if row[section[i]] then present[#present + 1] = section[i] end
+        end
+        if #present > 0 then
+            Section(ns.L[section[1]])
+            local checks = {}
+            for _, name in ipairs(present) do
+                local c = row[name]
+                if c.kind == "choice" then
+                    made[name] = Put(kit.Choice(page, name, c.choices, c.get, c.set, c.tooltip, c.default))
+                elseif c.kind == "slider" then
+                    made[name] = Put(kit.Stepper(page, name, c.min, c.max, c.step, c.get, c.set, c.tooltip, kit.ROW_WIDTH))
+                else
+                    checks[#checks + 1] = { label = name, get = c.get, set = c.set, tooltip = c.tooltip }
+                end
+            end
+            Switches(checks)
+        end
+    end
+    UI._chatComposer.textSizeRow = made["Text size (%)"]
+    UI._chatComposer.headerSizeRow = made["Header text size (%)"]
     -- Turning the takeover off takes Hidden until Enter with it.
-    takeover:HookScript("OnClick", function() style:SetValue(UI:GetChatInputStyle()) end)
-    local border = Choice("Window border")
-    border:SetPoint("TOPLEFT", style, "BOTTOMLEFT", 0, -4)
-    times:SetPoint("TOPLEFT", border, "BOTTOMLEFT", 0, -4)
-    local sound = Choice("Message sound")
-    sound:SetPoint("TOPLEFT", times, "BOTTOMLEFT", 0, -4)
-    local font = Choice("Font")
-    font:SetPoint("TOPLEFT", sound, "BOTTOMLEFT", 0, -4)
-    local sz = row["Text size (%)"]
-    local size = kit.Stepper(page, "Text size (%)", sz.min, sz.max, sz.step, sz.get, sz.set, sz.tooltip,
-        font:GetWidth())
-    size:SetPoint("TOPLEFT", font, "BOTTOMLEFT", 0, -4)
-    UI._chatComposer.textSizeRow = size
-    local hs = row["Header text size (%)"]
-    local headerSize = kit.Stepper(page, "Header text size (%)", hs.min, hs.max, hs.step, hs.get, hs.set, hs.tooltip,
-        font:GetWidth())
-    headerSize:SetPoint("TOPLEFT", size, "BOTTOMLEFT", 0, -4)
-    UI._chatComposer.headerSizeRow = headerSize
-    local last = headerSize
-    if row["Keep messages for"] then
-        local days = Choice("Keep messages for")
-        days:SetPoint("TOPLEFT", headerSize, "BOTTOMLEFT", 0, -4)
-        last = Choice("Messages per conversation")
-        last:SetPoint("TOPLEFT", days, "BOTTOMLEFT", 0, -4)
+    local takeover, style = made["Use as the game's chat"], made["Chat style"]
+    if takeover and style then
+        takeover:HookScript("OnClick", function() style:SetValue(UI:GetChatInputStyle()) end)
     end
     -- What EasyFind's search finds of it: the switches its filter row holds.
-    local searchHead = page:CreateFontString(nil, "OVERLAY", kit.Font("GameFontNormal"))
-    searchHead:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 8, -14)
-    searchHead:SetText(ns.L["CHAT_OPT_SEARCH_HEADER"])
-    last = searchHead
-    for _, opt in ipairs(chatNS.SEARCH_OPTIONS) do
-        local box = kit.Checkbox(page, opt.label, opt.get, opt.set, opt.tooltip)
-        box:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -4)
-        last = box
-    end
+    Section(ns.L["CHAT_OPT_SEARCH_HEADER"])
+    Switches(chatNS.SEARCH_OPTIONS)
     if not kit.Button then return end
-    if chatNS.Ignore then
-        local ignoreList = kit.Button(page, _G["IGNORE_LIST"] or "Ignore List", kit.BUTTON_WIDTH)
-        ignoreList:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -10)
-        ignoreList:SetScript("OnClick", function(self) UI:ShowChatIgnoreList(self) end)
-        last = ignoreList
+    -- Its buttons last, at the dropdowns' right edge.
+    local buttons = CreateFrame("Frame", nil, page)
+    buttons:SetSize(kit.ROW_WIDTH, 26)
+    local right = nil
+    if _G["ChatConfigFrameDefaultButton"] then
+        local reset = kit.Button(buttons, ns.L["CHAT_RESET_WINDOWS"], kit.BUTTON_WIDTH)
+        reset:SetPoint("RIGHT", buttons, "RIGHT", -8, 0)
+        reset:SetScript("OnClick", function(self) UI:ArmChatReset(self) end)
+        reset:HookScript("OnEnter", function(self) ns.ShowHintTooltip(self, "ANCHOR_TOP", nil, ns.L["CHAT_RESET_WINDOWS_TT"]) end)
+        reset:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        right = reset
     end
-    if not _G["ChatConfigFrameDefaultButton"] then return end
-    local reset = kit.Button(page, ns.L["CHAT_RESET_WINDOWS"], kit.BUTTON_WIDTH)
-    reset:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -10)
-    reset:SetScript("OnClick", function(self) UI:ArmChatReset(self) end)
-    reset:HookScript("OnEnter", function(self) ns.ShowHintTooltip(self, "ANCHOR_TOP", nil, ns.L["CHAT_RESET_WINDOWS_TT"]) end)
-    reset:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    if chatNS.Ignore then
+        local ignoreList = kit.Button(buttons, _G["IGNORE_LIST"] or "Ignore List", kit.BUTTON_WIDTH)
+        if right then
+            ignoreList:SetPoint("RIGHT", right, "LEFT", -8, 0)
+        else
+            ignoreList:SetPoint("RIGHT", buttons, "RIGHT", -8, 0)
+        end
+        ignoreList:SetScript("OnClick", function(self) UI:ShowChatIgnoreList(self) end)
+    end
+    Put(buttons, -10)
 end
 
 EasyFind.API.RegisterExtension({ id = "chat", settings = BuildChatSettingsPage, settingsRows = ChatSettingsRows,

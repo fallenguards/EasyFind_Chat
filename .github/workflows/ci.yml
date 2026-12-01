@@ -34,6 +34,17 @@ jobs:
           done
           exit $status
 
+  settings:
+    name: Settings page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: '5.4'
+      - name: Every row on the page once, dropdowns before switches
+        run: lua tools/tests/settings_page.lua .
+
   names:
     name: EasyFind names, newest and oldest
     runs-on: ubuntu-latest
