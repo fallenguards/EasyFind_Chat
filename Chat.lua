@@ -4500,7 +4500,9 @@ local function MenuPlayerName(contextData)
     return name
 end
 
-local function AddShowChats(_, root, contextData)
+local function AddShowChats(owner, root, contextData)
+    -- A menu laid out from secret values: nothing added (EasyFind NoteMenus.lua).
+    if ns and ns.UnitMenuRestricted and ns.UnitMenuRestricted(owner, contextData) then return end
     local name = MenuPlayerName(contextData)
     if not (name and UI:HasChatLinesFrom(name)) then return end
     root:CreateDivider()
