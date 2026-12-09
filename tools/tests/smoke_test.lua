@@ -81,6 +81,11 @@ local errors = {}
 _G.CreateFrame = NewFrame
 _G.GetLocale = function() return "enUS" end
 _G.GetTime = function() return 100 end
+-- Chat filters as the addon registers them; the game's ignore lines.
+local chatFilters = {}
+_G.ChatFrame_AddMessageEventFilter = function(event, fn) chatFilters[#chatFilters + 1] = { event = event, fn = fn } end
+_G.ERR_IGNORE_ADDED_S, _G.ERR_IGNORE_REMOVED_S = "%s is now being ignored.", "%s is no longer being ignored."
+_G.ERR_IGNORE_ALREADY_S, _G.ERR_IGNORE_NOT_FOUND = "%s is already being ignored.", "Player not found."
 _G.time, _G.date = os.time, os.date
 _G.IsLoggedIn = function() return false end
 _G.InCombatLockdown = function() return false end
@@ -521,7 +526,60 @@ if mode == "normal" then
     local _, rowUses = chatSrc:gsub("self:AddChatIgnoreMenuRow%(rows, ", "")
     Check(rowAt ~= nil and rowUses == 2 and chatSrc:find("FL.AddIgnore(name)", 1, true) == nil,
         "a message's menu and a whisper chat's menu both ignore through the one list")
-    db.ignored, db.unignored, db.ignoreSent = nil, nil, nil
+    -- The game's line for a change made to keep this character in step is hidden;
+    -- one the player makes here shows.
+    local hide
+    for _, filter in ipairs(chatFilters) do
+        if filter.event == "CHAT_MSG_SYSTEM" then hide = filter.fn end
+    end
+    for i = #gameIgnores, 1, -1 do gameIgnores[i] = nil end
+    db.ignored, db.unignored, db.ignoreSent = { ["player:quiet-realm"] = "Quiet-Realm" }, {}, { {} }
+    ListEvent()
+    Check(hide ~= nil and Called("+Quiet-Realm"), "a name not on this character's list is added to keep it in step")
+    Check(hide(nil, "CHAT_MSG_SYSTEM", "Quiet-Realm is now being ignored.") == true,
+        "and the game's line for it is hidden")
+    Check(hide(nil, "CHAT_MSG_SYSTEM", "Player not found.") == true, "as is a line naming no one right after")
+    Check(hide(nil, "CHAT_MSG_SYSTEM", "Quiet-Realm is now being ignored.") == false, "once")
+    ignore:Add("Loud-Realm")
+    Check(Called("+Loud-Realm") and hide(nil, "CHAT_MSG_SYSTEM", "Loud-Realm is now being ignored.") == false,
+        "the player's own ignore keeps its line")
+    Check(hide(nil, "CHAT_MSG_SYSTEM", "Welcome to the server.") == false, "other lines pass")
+    -- Names with realms: the game's lines and its list write a player of
+    -- another realm bare ("Neoux" for Neoux-Ragnaros).
+    local efns = _G.EasyFind._ns
+    rawset(efns, "Caps", { forever = false })
+    rawset(efns, "NormalizedRealmName", function() return "Home" end)
+    for i = #gameIgnores, 1, -1 do gameIgnores[i] = nil end
+    db.ignored, db.unignored, db.ignoreSent = { ["player:neoux-ragnaros"] = "Neoux-Ragnaros" }, {}, { {} }
+    ListEvent()
+    Check(Called("+Neoux-Ragnaros") and hide(nil, "CHAT_MSG_SYSTEM", "Neoux is now being ignored.") == true,
+        "the game's line writing a player of another realm bare is hidden")
+    -- A bare name read on another realm goes with that realm; each line is hidden.
+    for i = #gameIgnores, 1, -1 do gameIgnores[i] = nil end
+    db.ignored = { ["player:blacklite-sargeras"] = "Blacklite", ["player:blacklite-area52"] = "Blacklite" }
+    db.unignored, db.ignoreSent, db.realmNames = {}, { {} }, { area52 = "Area52" }
+    ListEvent()
+    Check(Called("+Blacklite-Sargeras") and Called("+Blacklite-Area52") and not Called("+Blacklite"),
+        "a bare name read on another realm is sent with that realm")
+    Check(hide(nil, "CHAT_MSG_SYSTEM", "Blacklite is now being ignored.") == true
+        and hide(nil, "CHAT_MSG_SYSTEM", "Blacklite is already being ignored.") == true,
+        "and the game's line for each one is hidden")
+    -- A bare copy of a name held with its realm is dropped; read back bare,
+    -- that player is the one held, not a new one of this realm.
+    for i = #gameIgnores, 1, -1 do gameIgnores[i] = nil end
+    db.ignored = { ["player:unguardable-emeralddream"] = "Unguardable-EmeraldDream", ["player:unguardable-sargeras"] = "Unguardable" }
+    db.unignored = {}
+    db.ignoreSent = { { ["player:unguardable-emeralddream"] = true, ["player:unguardable-sargeras"] = true } }
+    ignore.started = nil
+    ignore:Start()
+    Check(db.ignored["player:unguardable-sargeras"] == nil and db.ignored["player:unguardable-emeralddream"] ~= nil
+        and db.ignoreSent[1]["player:unguardable-sargeras"] == nil, "a bare copy of a name held with its realm is dropped")
+    gameIgnores[1] = "Unguardable"
+    ListEvent()
+    Check(db.ignored["player:unguardable-home"] == nil, "a bare name on the game's list is the player held with a realm")
+    rawset(efns, "Caps", nil)
+    rawset(efns, "NormalizedRealmName", nil)
+    db.ignored, db.unignored, db.ignoreSent, db.realmNames = nil, nil, nil, nil
 end
 if mode == "old" then
     local db = _G.EasyFindChatDB
