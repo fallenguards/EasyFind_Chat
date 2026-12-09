@@ -4,6 +4,19 @@ All notable changes to EasyFind Chat will be documented in this file.
 
 ---
 
+## [1.4.0] - 2026-12-09
+
+### Added
+- **Reset chat**: a button in the settings puts the game's chat windows back to their defaults
+
+### Changed
+- **Settings page**: in sections, every setting on it
+
+### Fixed
+- **Right-click menus in a fight**: Show chats no longer causes an error on a player's menu
+
+---
+
 ## [1.3.0] - 2026-11-23
 
 ### Added
