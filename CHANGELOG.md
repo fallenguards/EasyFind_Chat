@@ -4,6 +4,14 @@ All notable changes to EasyFind Chat will be documented in this file.
 
 ---
 
+## [1.4.1] - 2026-12-22
+
+### Fixed
+- **Ignore list lines**: a character getting your shared ignore list no longer fills the chat with "is now being ignored" and "is already being ignored" lines
+- **Ignored players from other realms**: each is kept once in the list, with the right realm, instead of again for every realm you play on
+
+---
+
 ## [1.4.0] - 2026-12-09
 
 ### Added
