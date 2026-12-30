@@ -648,6 +648,31 @@ if mode == "bn" then
         "the reply path sends to GetChatBNAccountID's answer only")
 end
 
+-- Unread chats lead the search's rows, say how many, and are read and
+-- muted from the row's menu.
+if mode == "normal" then
+    local store = UI:GetChatConversationStore()
+    store.order, store.byKey = { "player:ann-realm", "player:cid-realm" }, {
+        ["player:ann-realm"] = { kind = "player", label = "Ann", messages = {}, lastMessage = "hi", unread = 0 },
+        ["player:cid-realm"] = { kind = "player", label = "Cid", messages = {}, lastMessage = "need a tank", unread = 3 },
+    }
+
+    local rows = provider.rows()
+    Check(#rows == 2 and rows[1].chatKey == "player:cid-realm", "the chat with unread messages first")
+    Check(rows[1].searchCommandDesc == "3 unread: need a tank" and rows[2].searchCommandDesc == "hi", "how many, then the last message")
+    local words = " " .. table.concat(rows[1].keywordsLower, " ") .. " "
+    Check(words:find(" unread ", 1, true) ~= nil and not table.concat(rows[2].keywordsLower, " "):find("unread", 1, true),
+        "\"unread\" finds it alone")
+    local cid = store.byKey["player:cid-realm"]
+    local menu = provider.menu(rows[1])
+    Check(#menu == 2 and #provider.menu(rows[2]) == 1, "read and mute; a read chat only mutes")
+    menu[2].onClick()
+    Check(cid.muted == true and UI:IsChatConversationMuted("player:cid-realm"), "muted from the row")
+    menu[1].onClick()
+    Check(cid.unread == 0 and provider.rows()[1].chatKey == "player:ann-realm", "read: back in the list's own order")
+    Check(provider.menu({ chatKey = "player:cid-realm", chatMessageIndex = 1 }) == nil, "a message's row has no menu")
+end
+
 if mode == "lockdown" then
     lockdown = true
     lines[7] = { text = "hello from the fight", name = "Bob-Realm" }

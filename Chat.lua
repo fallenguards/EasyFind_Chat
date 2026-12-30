@@ -3396,8 +3396,13 @@ function UI:AddChatConversationMessage(key, label, kind, text, outgoing, source,
     end
 
     self:RefreshChatMessenger()
-    -- A busy channel must not rebuild the chat search rows per line: with
-    -- the bar closed they go stale and refill when it opens.
+    self:RefreshChatSearchRows()
+    return convo
+end
+
+-- A busy channel must not rebuild the chat search rows per line: with
+-- the bar closed they go stale and refill when it opens.
+function UI:RefreshChatSearchRows()
     local db = ns.Database
     local bar = ns.Search and ns.Search.GetSearchFrame and ns.Search:GetSearchFrame()
     if db and bar and bar:IsShown() then
@@ -3405,7 +3410,6 @@ function UI:AddChatConversationMessage(key, label, kind, text, outgoing, source,
     elseif db and db.MarkDynamicCategoryDirty then
         db:MarkDynamicCategoryDirty("chat")
     end
-    return convo
 end
 
 function UI:AddChatConversationForRecipient(recipient, text, outgoing, meta)
@@ -4237,6 +4241,7 @@ function UI:ShowChatFolderMenu(fid)
                 if convo.folder == fid then convo.unread, convo.markedUnread = 0, nil end
             end
             Changed()
+            self:RefreshChatSearchRows()
         end },
         { text = "Delete folder", onClick = function()
             for _, convo in pairs(store.byKey) do
@@ -4281,13 +4286,14 @@ function UI:ShowChatConversationMenu(key)
     local function Changed()
         self:UpdateChatUnreadBadge()
         self:RefreshChatMessenger()
+        self:RefreshChatSearchRows()
     end
     local rows = {
         { text = convo.pinned and "Unpin" or "Pin to top", onClick = function()
             convo.pinned = not convo.pinned or nil
             Changed()
         end },
-        { text = self:IsChatConversationMuted(key) and "Unmute" or "Mute", onClick = function()
+        { text = self:IsChatConversationMuted(key) and ns.L["CHAT_UNMUTE"] or ns.L["CHAT_MUTE"], onClick = function()
             convo.muted = not UI:IsChatConversationMuted(key)
             Changed()
         end },
@@ -4300,7 +4306,7 @@ function UI:ShowChatConversationMenu(key)
     -- Marked unread, the chat keeps its mark while in view, until it is
     -- selected again (as chat apps keep it). Its count hidden: no marks.
     if not convo.hideUnread and (convo.unread or 0) > 0 then
-        rows[#rows + 1] = { text = "Mark as read", onClick = function()
+        rows[#rows + 1] = { text = ns.L["CHAT_MARK_READ"], onClick = function()
             convo.unread, convo.markedUnread = 0, nil
             Changed()
         end }
@@ -4409,6 +4415,7 @@ function UI:MarkAllChatsRead()
     for _, convo in pairs(store and store.byKey or {}) do convo.unread, convo.markedUnread = 0, nil end
     self:UpdateChatUnreadBadge()
     self:RefreshChatMessenger()
+    self:RefreshChatSearchRows()
 end
 
 EasyFind.API.RegisterExtension({
@@ -4532,6 +4539,31 @@ chatNS.SEARCH_OPTIONS = {
           EasyFind.API.RefreshSearchProvider("chat")
       end },
 }
+-- A chat found by the search, dealt with where it stands: read and muted
+-- without opening the window.
+local function ChatRowMenu(row)
+    local convo = row.chatKey and not row.chatMessageIndex and UI:GetChatConversationStore().byKey[row.chatKey]
+    if not convo then return nil end
+    local function Changed()
+        UI:UpdateChatUnreadBadge()
+        UI:RefreshChatMessenger()
+        UI:RefreshChatSearchRows()
+    end
+    local rows = {}
+    if (convo.unread or 0) > 0 then
+        rows[1] = { kind = "action", label = ns.L["CHAT_MARK_READ"], onClick = function()
+            convo.unread, convo.markedUnread = 0, nil
+            Changed()
+        end }
+    end
+    local muted = UI:IsChatConversationMuted(row.chatKey)
+    rows[#rows + 1] = { kind = "action", label = muted and ns.L["CHAT_UNMUTE"] or ns.L["CHAT_MUTE"], onClick = function()
+        convo.muted = not muted
+        Changed()
+    end }
+    return rows
+end
+
 EasyFind.API.RegisterSearchProvider({
     key = "chat", category = "Chat", extension = "chat",
     label = ns.L["APP_CHAT"], icon = chatNS.ICON_TEX,
@@ -4541,6 +4573,7 @@ EasyFind.API.RegisterSearchProvider({
     lowResults = true,
     rows = function() return chatNS:BuildSearchData() end,
     select = function(row) chatNS:OpenConversation(row.chatKey, row.chatMessageIndex) end,
+    menu = ChatRowMenu,
     options = chatNS.SEARCH_OPTIONS,
 })
 
@@ -6722,8 +6755,10 @@ function UI:SelectChatConversation(key)
     local convo = key and store.byKey[key] or nil
     if left ~= key then UI._chatComposer.newSince = nil end
     self:NoteChatNewSince(key, convo)
+    local hadUnread = convo and (convo.unread or 0) > 0
     if convo then convo.unread, convo.markedUnread = 0, nil end
     self:UpdateChatUnreadBadge()
+    if hadUnread then self:RefreshChatSearchRows() end
     self:LoadChatDraftForKey(key)
     UI._chatComposer.keepChrome = keepChrome or nil
     self:RefreshChatMessenger()
@@ -9404,22 +9439,43 @@ end
 -- The bar's rows: every thread, and every message in it when the filter's
 -- Messages switch is on, found by the words or the name; a row opens the
 -- thread at that message.
+-- The chats with unread messages first, each saying how many; "unread" finds them.
+local function UnreadFirst(store)
+    local keys, rest = {}, {}
+    for _, key in ipairs(store.order) do
+        local convo = store.byKey[key]
+        local list = convo and (convo.unread or 0) > 0 and keys or rest
+        list[#list + 1] = key
+    end
+    for i = 1, #rest do keys[#keys + 1] = rest[i] end
+    return keys
+end
+
+local function ChatRowSubtext(convo, last)
+    local unread = convo.unread or 0
+    if unread == 0 then return last end
+    if not last then return string.format(ns.L["CHAT_ROW_UNREAD_FMT"], unread) end
+    return string.format(ns.L["CHAT_ROW_UNREAD_LAST_FMT"], unread, last)
+end
+
 function chatNS:BuildSearchData()
     local store = UI:GetChatConversationStore()
     local out = {}
     local slower = string.lower
     local db = ChatDB()
     local threads, withMessages = db.findChats ~= false, db.findMessages == true
-    for _, key in ipairs(store.order) do
+    local unreadWord = slower(ns.L["CHAT_UNREAD_WORD"])
+    for _, key in ipairs(UnreadFirst(store)) do
         local convo = store.byKey[key]
         if convo then
             local label = UI:GetChatConversationPlainLabel(convo, key)
             local last = convo.lastMessage and UI:TrimChatQuotedText(convo.lastMessage, 60) or nil
             if threads then
+                local words = { "chat", "conversation", "whisper", last and slower(last) or "" }
+                if (convo.unread or 0) > 0 then words[5], words[6] = "unread", unreadWord end
                 out[#out + 1] = {
-                    name = label, nameLower = slower(label), category = "Chat",
-                    keywordsLower = { "chat", "conversation", "whisper", last and slower(last) or "" },
-                    searchCommandDesc = last,
+                    name = label, nameLower = slower(label), category = "Chat", keywordsLower = words,
+                    searchCommandDesc = ChatRowSubtext(convo, last),
                     icon = chatNS.ICON_TEX, chatKey = key,
                 }
             end
