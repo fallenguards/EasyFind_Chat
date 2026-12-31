@@ -4,6 +4,16 @@ All notable changes to EasyFind Chat will be documented in this file.
 
 ---
 
+## [1.5.0] - 2026-12-31
+
+### Added
+- **Chats from the search bar**: right-click a chat in EasyFind's search to mark it as read or mute it without opening the chat window
+
+### Changed
+- **Unread chats first**: chats with unread messages now come first in EasyFind's search, each with how many are unread. Type `unread` to find them
+
+---
+
 ## [1.4.1] - 2026-12-22
 
 ### Fixed

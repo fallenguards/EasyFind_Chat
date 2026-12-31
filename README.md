@@ -15,6 +15,7 @@ Retail, WoW Forever, Classic Era, TBC Anniversary and Mists Classic.
 - Reply to a message or forward it; pin a message and jump back to it later.
 - A New messages line where your unread messages start, and a button back to the newest.
 - Search every chat, filter the open one with Ctrl+F, or show one person's messages with from:Name.
+- In EasyFind's search, chats with unread messages come first, and a chat's right-click menu marks it as read or mutes it.
 - Folders, pinned and muted chats, an unread count on the chat button, and messages that name you standing out.
 - One ignore list for all your characters, and Report Player on a message's right-click menu.
 - Unsent drafts kept per chat; away and busy replies, and whispers that never arrived, shown in the chat.

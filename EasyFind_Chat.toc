@@ -3,7 +3,18 @@
 ## Notes: A messenger for WoW's chat. Every whisper, friend, group and channel keeps its own conversation. Requires EasyFind.
 ## Author: justawower
 ## X-Curse-Project-ID: 1774043
-## Version: 1.4.1
+## Version: 1.5.0
+## X-EasyFind-News: 1.5.0 Chats with unread messages now come first in the search, each with how many ;; Right-click a chat in the search to mark it as read or mute it
+## X-EasyFind-News-deDE: 1.5.0 Chats mit ungelesenen Nachrichten stehen in der Suche jetzt zuerst, jeweils mit ihrer Anzahl ;; Rechtsklicke in der Suche auf einen Chat, um ihn als gelesen zu markieren oder stummzuschalten
+## X-EasyFind-News-esES: 1.5.0 Los chats con mensajes sin leer aparecen ahora primero en la búsqueda, cada uno con cuántos tiene ;; Haz clic derecho en un chat de la búsqueda para marcarlo como leído o silenciarlo
+## X-EasyFind-News-esMX: 1.5.0 Los chats con mensajes sin leer aparecen ahora primero en la búsqueda, cada uno con cuántos tiene ;; Haz clic derecho en un chat de la búsqueda para marcarlo como leído o silenciarlo
+## X-EasyFind-News-frFR: 1.5.0 Les discussions avec des messages non lus apparaissent maintenant en premier dans la recherche, chacune avec leur nombre ;; Faites un clic droit sur une discussion de la recherche pour la marquer comme lue ou couper le son
+## X-EasyFind-News-itIT: 1.5.0 Le chat con messaggi non letti ora compaiono per prime nella ricerca, ognuna con quanti ne ha ;; Fai clic destro su una chat nella ricerca per segnarla come letta o silenziarla
+## X-EasyFind-News-koKR: 1.5.0 이제 읽지 않은 메시지가 있는 대화가 개수와 함께 검색에서 먼저 표시됩니다 ;; 검색에서 대화를 우클릭하면 읽음으로 표시하거나 알림을 끌 수 있습니다
+## X-EasyFind-News-ptBR: 1.5.0 As conversas com mensagens não lidas agora aparecem primeiro na busca, cada uma com quantas tem ;; Clique com o botão direito em uma conversa na busca para marcá-la como lida ou silenciá-la
+## X-EasyFind-News-ruRU: 1.5.0 Чаты с непрочитанными сообщениями теперь идут в поиске первыми, у каждого видно их число ;; Щелкните чат в поиске правой кнопкой, чтобы отметить его как прочитанный или отключить уведомления
+## X-EasyFind-News-zhCN: 1.5.0 有未读消息的聊天现在排在搜索结果最前面，并显示未读数量 ;; 在搜索中右键点击聊天可将其标为已读或静音
+## X-EasyFind-News-zhTW: 1.5.0 有未讀訊息的聊天現在排在搜尋結果最前面，並顯示未讀數量 ;; 在搜尋中右鍵點擊聊天可將其標為已讀或靜音
 ## IconTexture: Interface\AddOns\EasyFind\Textures\SpyglassMinimap
 ## Group: EasyFind
 ## Category: UI
